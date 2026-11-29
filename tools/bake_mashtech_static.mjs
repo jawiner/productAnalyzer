@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Bakes the Mashtech site's script-rendered Hebrew text into mashtatech/index.html,
 // so crawlers and AI agents that don't run JavaScript can read it, and generates
-// mashtatech/llms.txt and mashtatech/pricing.md from the same text.
+// mashtatech/llms.txt, mashtatech/pricing.md and mashtatech/packages.json (the packages as
+// data, which Mapflow reads) from the same text.
 //
 // The page's dictionary (the t() function in its inline script) stays the only
 // source of truth: run this after changing FAQ, pricing, process or work copy.
@@ -28,11 +29,11 @@ let dict;
 try {
   const page = await browser.newPage();
   await page.goto(pathToFileURL(indexPath).href, { waitUntil: 'load' });
-  dict = await page.evaluate(() => ({ tr: t(), work: workData.map((w) => w.key) }));
+  dict = await page.evaluate(() => ({ tr: t(), en: translations.en, work: workData.map((w) => w.key) }));
 } finally {
   await browser.close();
 }
-const { tr, work } = dict;
+const { tr, en: trEn, work } = dict;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const plain = (html) => String(html).replace(/<\/p>\s*<p>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -196,4 +197,46 @@ ${oneTimeFaq}
 `
 );
 
-console.log(`baked ${tr.faq_items.length} FAQ answers, ${STEPS.length} steps, ${TIERS.length} price lists, ${work.length} projects, ${PRODUCTS.length} products; wrote llms.txt and pricing.md`);
+// packages.json: the same packages as data, for Mapflow. Its sync-website-packages job reads
+// https://www.mashtech.co.il/packages.json every hour and updates Pricing → Packages, the
+// after-call message's plans and the meeting prep price list. So a package is changed here,
+// in the dictionary, and nowhere else. Anything that doesn't add up stops the bake.
+const shekels = (text) => {
+  const m = String(text ?? '').replace(/,/g, '').match(/\d+(?:\.\d+)?/);
+  return m ? Number(m[0]) : null;
+};
+const pagesLine = (list, re, where) => {
+  const hits = list.filter((f) => re.test(f));
+  if (hits.length !== 1) throw new Error(`${where}: expected one line about pages, found ${hits.length}`);
+  return hits[0];
+};
+const packages = TIERS.map((n) => {
+  const name = tr[`tier${n}_name`];
+  const where = `${name} (tier${n})`;
+  const price = shekels(tr[`tier${n}_price`]);
+  const monthly = shekels(tr[`tier${n}_monthly`]);
+  const oneTimePrice = shekels(tr[`tier${n}_onetime`]);
+  if (trEn[`tier${n}_name`] !== name) throw new Error(`${where}: the English name is "${trEn[`tier${n}_name`]}"`);
+  if (!price || monthly === null) throw new Error(`${where}: no price or monthly price`);
+  if (shekels(trEn[`tier${n}_price`]) !== price || shekels(trEn[`tier${n}_monthly`]) !== monthly
+    || shekels(trEn[`tier${n}_onetime`]) !== oneTimePrice) {
+    throw new Error(`${where}: the Hebrew and English prices differ`);
+  }
+  return {
+    key: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    name,
+    price,
+    monthly,
+    one_time: oneTimePrice,
+    popular: Boolean(tr[`tier${n}_badge`]),
+    pages: { he: pagesLine(tr[`tier${n}_features`], /עמוד/, `${where} he`), en: pagesLine(trEn[`tier${n}_features`], /\bpages?\b/i, `${where} en`) },
+    summary: { he: tr[`tier${n}_sub`], en: trEn[`tier${n}_sub`] },
+    features: { he: tr[`tier${n}_features`], en: trEn[`tier${n}_features`] },
+  };
+});
+writeFileSync(
+  join(siteDir, 'packages.json'),
+  `${JSON.stringify({ version: 1, site: SITE, updated: today, currency: 'ILS', packages }, null, 2)}\n`
+);
+
+console.log(`baked ${tr.faq_items.length} FAQ answers, ${STEPS.length} steps, ${TIERS.length} price lists, ${work.length} projects, ${PRODUCTS.length} products; wrote llms.txt, pricing.md and packages.json`);

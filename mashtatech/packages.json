@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "site": "https://www.mashtech.co.il",
+  "updated": "2026-11-29",
+  "currency": "ILS",
+  "packages": [
+    {
+      "key": "starter",
+      "name": "Starter",
+      "price": 1299,
+      "monthly": 99,
+      "one_time": 1690,
+      "popular": false,
+      "pages": {
+        "he": "עמוד אחד",
+        "en": "One page"
+      },
+      "summary": {
+        "he": "לעסקים קטנים שרוצים נוכחות מקצועית באינטרנט.",
+        "en": "For small businesses that want a professional online presence."
+      },
+      "features": {
+        "he": [
+          "אחסון",
+          "גיבויים",
+          "טיפול בתקלות",
+          "עריכה עצמית של טקסטים, תמונות וסרטונים",
+          "עדכון קטן אחד בחודש דרכי",
+          "עמוד אחד",
+          "עיצוב מותאם למובייל",
+          "עיצוב בהתאמה אישית למותג וללוגו שלכם",
+          "כפתור WhatsApp + טופס יצירת קשר",
+          "עזרה בהעלאה לדומיין"
+        ],
+        "en": [
+          "Hosting",
+          "Backups",
+          "Fixes",
+          "Edit texts, photos and videos yourself",
+          "One small update a month by me",
+          "One page",
+          "Mobile-responsive design",
+          "Custom design matched to your brand and logo",
+          "WhatsApp button + contact form",
+          "Help publishing to your domain"
+        ]
+      }
+    },
+    {
+      "key": "professional",
+      "name": "Professional",
+      "price": 2490,
+      "monthly": 169,
+      "one_time": 3190,
+      "popular": false,
+      "pages": {
+        "he": "עד 5 עמודים",
+        "en": "Up to 5 pages"
+      },
+      "summary": {
+        "he": "לעסקים שרוצים אתר מתקדם שמייצר יותר פניות.",
+        "en": "For businesses that want an advanced site that generates more leads."
+      },
+      "features": {
+        "he": [
+          "אחסון",
+          "גיבויים",
+          "טיפול בתקלות",
+          "עריכה עצמית של טקסטים, תמונות וסרטונים",
+          "עד 3 עדכונים קטנים בחודש דרכי",
+          "עד 5 עמודים",
+          "עיצוב בהתאמה אישית ברמה גבוהה",
+          "עיצוב מותאם למובייל",
+          "אנימציות גלילה חלקות",
+          "כפתורים ואינטראקציות מונפשים",
+          "הגדרות SEO מתקדמות",
+          "טופס יצירת קשר",
+          "אופטימיזציה לחוויית משתמש ולמהירות האתר"
+        ],
+        "en": [
+          "Hosting",
+          "Backups",
+          "Fixes",
+          "Edit texts, photos and videos yourself",
+          "Up to 3 small updates a month by me",
+          "Up to 5 pages",
+          "High-end custom design",
+          "Mobile-responsive design",
+          "Smooth scroll animations",
+          "Animated buttons and interactions",
+          "Advanced SEO setup",
+          "Contact form",
+          "Optimized for user experience and site speed"
+        ]
+      }
+    },
+    {
+      "key": "premium",
+      "name": "Premium",
+      "price": 6890,
+      "monthly": 319,
+      "one_time": null,
+      "popular": true,
+      "pages": {
+        "he": "עד 10 עמודים",
+        "en": "Up to 10 pages"
+      },
+      "summary": {
+        "he": "לעסקים שרוצים אתר מתקדם עם מערכות דיגיטליות שמייעלות את העסק.",
+        "en": "For businesses that want an advanced site with digital systems that streamline the business."
+      },
+      "features": {
+        "he": [
+          "אחסון",
+          "גיבויים",
+          "טיפול בתקלות",
+          "עריכה עצמית של טקסטים, תמונות וסרטונים",
+          "עד 6 עדכונים קטנים בחודש דרכי",
+          "מענה מועדף תוך 48 שעות",
+          "עד 10 עמודים",
+          "עיצוב פרימיום בהתאמה אישית מלאה",
+          "עיצוב מותאם למובייל",
+          "חבילת SEO מלאה",
+          "התאמה לחיפוש בכלי AI כמו ChatGPT ו־Gemini (GEO)",
+          "אלמנטים תלת־ממדיים אינטראקטיביים",
+          "מערכת תורים והזמנות אונליין",
+          "תשלום אונליין",
+          "מערכת לאיסוף ביקורות Google",
+          "הגדרת דומיין מותאם אישית",
+          "שליחת SMS אוטומטית ללקוחות בעקבות שיחות שלא נענו"
+        ],
+        "en": [
+          "Hosting",
+          "Backups",
+          "Fixes",
+          "Edit texts, photos and videos yourself",
+          "Up to 6 small updates a month by me",
+          "Priority replies within 48 hours",
+          "Up to 10 pages",
+          "Full premium custom design",
+          "Mobile-responsive design",
+          "Full SEO package",
+          "Optimized for AI search tools like ChatGPT and Gemini (GEO)",
+          "Interactive 3D elements",
+          "Online appointment/booking system",
+          "Online payment",
+          "Google Review collection system",
+          "Custom domain setup",
+          "Automatic SMS to customers after missed calls"
+        ]
+      }
+    }
+  ]
+}
