@@ -8,6 +8,7 @@ Writes into DIR:
   media/video.mp4      the video (links), or the file given
   transcript.txt       what is said, "[m:ss] text" per line
   frames/t*.png        stills: every 0.5 s for the first 3 s (the hook), then spread over the rest
+                       (--even: spread evenly over the whole video, for website features)
   packet.json          duration, language, words a minute, cut times and shot lengths, frame list,
                        title / creator / description from the site, or the text of a web page,
                        and {"error", "code"} when it can't (code: login, too_long, too_big,
@@ -180,6 +181,16 @@ def frame_times(duration: float, cut_times: list[float]) -> list[float]:
     return sorted(set(hook + snapped))[:MAX_FRAMES]
 
 
+def even_frame_times(duration: float) -> list[float]:
+    """Website features (--even): stills spread evenly over the whole video, at least 0.5 s apart,
+    so an animation can be followed from start to end (no hook to look at closely)."""
+    if duration <= 0:
+        return [0.0]
+    step = max(0.5, duration / MAX_FRAMES)
+    times = [round(step * (i + 0.5), 2) for i in range(MAX_FRAMES) if step * (i + 0.5) < duration - 0.05]
+    return times or [0.0]
+
+
 def grab_frames(video: Path, frames: Path, times: list[float]) -> list[dict]:
     frames.mkdir(parents=True, exist_ok=True)
     out = []
@@ -228,7 +239,7 @@ def clock(t: float) -> str:
 
 # ---- Main -----------------------------------------------------------------------------------
 
-def prepare(out: Path, url: str | None, file: str | None) -> dict:
+def prepare(out: Path, url: str | None, file: str | None, even: bool = False) -> dict:
     packet: dict = {"url": url, "kind": "video"}
     media = out / "media"
     video: Path | None = None
@@ -265,7 +276,9 @@ def prepare(out: Path, url: str | None, file: str | None) -> dict:
         "longest_shot_s": round(max(shots), 2) if shots else None,
         "note": "Scene changes found by ffmpeg (hard cuts and big jumps; slow zooms and text changes on a still background are not counted).",
     }
-    packet["frames"] = grab_frames(video, out / "frames", frame_times(duration, cut_times)) if info["has_video"] else []
+    times = even_frame_times(duration) if even else frame_times(duration, cut_times)
+    packet["frames"] = grab_frames(video, out / "frames", times) if info["has_video"] else []
+    packet["video_file"] = str(video)
 
     speech = transcribe(video) if info["has_audio"] else {"language": None, "segments": []}
     words = sum(len(s["text"].split()) for s in speech["segments"])
@@ -289,6 +302,7 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--url")
     ap.add_argument("--file")
+    ap.add_argument("--even", action="store_true", help="frames spread evenly (website features), not hook-first")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -297,7 +311,7 @@ def main() -> int:
     if not args.file:
         shutil.rmtree(out / "media", ignore_errors=True)
     try:
-        packet = prepare(out, args.url, args.file)
+        packet = prepare(out, args.url, args.file, even=args.even)
     except Failure as e:
         packet = {"url": args.url, "error": str(e), "code": e.code}
     except Exception as e:  # noqa: BLE001 - reported to the owner, not raised

@@ -6,6 +6,8 @@
                    back; the content-engine function sends them to the owner on Telegram to add or skip.
                    Screenshots of the owner's own numbers also come back as numbers, which go into the
                    CRM and the owner's post log (~/.claude/instagram/log.md).
+                   A source sent with /site (purpose 'site') is a website feature instead: it goes
+                   to site_features.save(), which files it in the owner's Notion table.
   sync_playbook()  writes the lessons the owner added into ~/.claude/skills/video-playbook, the skill
                    every video job reads (the daily videos via rules.md, and any other video work).
   remake_next()    an ad the owner wants "one like this" of: Claude breaks it down second by second
@@ -23,6 +25,7 @@ import time
 from pathlib import Path
 
 import media_turn
+import site_features
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -174,6 +177,8 @@ def gather(ctx: Ctx, source: dict, folder: Path) -> dict:
     if source["kind"] == "photos":
         return gather_photos(ctx, source, folder)
     args = [str(SPEECH_PY), "-X", "utf8", "-I", str(PREP), "--out", str(folder)]
+    if source.get("purpose") == "site":
+        args.append("--even")   # a website feature is followed start to end, not hook-first
     if source["kind"] == "file":
         target = folder / "media" / f"upload{_suffix(source)}"
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -440,6 +445,10 @@ def study_next(ctx: Ctx) -> bool:
             retry = code in ("download", "prep")
             ctx.log(f"study {sid} can't get it ({code}): {packet['error']}")
             ctx.engine.call("source_failed", source_id=sid, error=packet["error"], code=code, retryable=retry)
+            return True
+        if source.get("purpose") == "site":
+            # /site: a website feature for the owner's Notion table, not lessons (site_features.py).
+            site_features.save(ctx, source, folder, packet, _label(source))
             return True
         write_study_md(folder, source, packet, got.get("playbook") or [])
         photos = source["kind"] == "photos"

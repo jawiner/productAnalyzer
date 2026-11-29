@@ -6,3 +6,6 @@ template/assets/user/
 template/out/
 .env
 __pycache__/
+
+# The Website features table's Notion ids (setup_site_features.py)
+site_features.json

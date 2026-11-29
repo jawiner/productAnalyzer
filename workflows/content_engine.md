@@ -124,6 +124,32 @@ USER 2026-11-18: share an ad, get a similar one for LifeMaxer ("decide per ad" b
    video reacts to): cut to `reference/remake/keep-N.mp4` with their sound; credit the creator.
    First test 2026-11-18: realtor reel (water-balloon clip + pitch in a car) → "Parked-car pitch".
 
+## Website features (/site → Notion)
+The owner keeps a library of website features they like (menus, heroes, scroll animations), for
+designing client sites. Built 2026-11-29 (USER: "builed it").
+- **Send:** a screen recording (or a link to a reel/video that shows a site) to @MashtechVideoBot with
+  `/site` in the caption, optionally with words after it (`/site love this menu`). `/site` alone, with
+  only words, or with a photo answers with how to use it. A video or link sent WITHOUT `/site` gets a
+  "🌐 It's a website feature" button under the playbook reply (callback `ct:sf:<source>`): it moves the
+  source while it's still `new`; once the PC has started it says "too late, send it again with /site".
+- **Queue:** same `content_sources` queue as the playbook, `purpose = 'site'` (migration
+  `20261129180000_content_site_features.sql`); the CRM's Playbook tab only shows `purpose = 'playbook'`.
+  Links are de-duplicated per purpose: a link saved before replies with the date and its Notion link.
+- **PC:** `playbook.study_next()` → `study_prep.py --even` (36 stills spread evenly, not hook-first) →
+  `site_features.save()`: headless Claude with `site_rules.md` + `site_features.SCHEMA` (feature name,
+  one of 16 fixed subjects, site, how it's built, build steps, cover frame, the stretch to keep) →
+  ffmpeg shrinks the clip under Notion's upload limit (read from the integration: 5 MB on the free
+  plan; 720 → 540 → 360 px as the rate drops; recordings over 75 s keep only Claude's stretch) →
+  a JPEG still becomes the page cover → page in the table → engine action `site_done` → Telegram
+  "Saved to Website features" with the Notion link. `.tmp/content_studio/site_pages/<source>.json`
+  stops a retry from making a second page.
+- **Notion:** page "Website features" inside Claude Missions (the integration's page; keep it there),
+  inline table + gallery view "By subject". Ids in `tools/content_studio/site_features.json`
+  (git-ignored), made by `setup_site_features.py` (`--check` shows the columns and the upload limit).
+  Select option names can't contain commas (Notion refuses the whole table).
+- **Tests:** `python tools/content_studio/test_site_features.py` (offline, uses ffmpeg);
+  CRM: `supabase/tests/content_site_features_test.ts` + the SQL checks in `content_playbook_test.sql`.
+
 ## Proven formats from ViralSpy
 ViralSpy (https://viralspy.app/dashboard, signed in as the LifeMaxer Google account in Claude in Chrome
 "Browser 1"; viralspy.ai is a different product) ranks real videos by how far they beat their creator's
