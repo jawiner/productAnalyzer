@@ -152,7 +152,7 @@ designing client sites. Built 2026-11-29 (USER: "builed it").
 
 ## The social agent (every brand, one bot)
 Since 2026-11-30 the video bot runs the owner's social accounts for every brand in `content_brands`
-(LifeMaxer, Mashtech; Castly waits, see below). USER picks: every post and comment reply waits for a tap;
+(LifeMaxer, Mashtech; Castly posted by hand, see below). USER picks: every post and comment reply waits for a tap;
 Mashtech/Castly media is drawn in code on the PC; insights go both ways. Code: Mapflow
 `supabase/functions/_shared/socialCopy.js` (texts, slot maths) + content-engine; migration
 `20261129200000_social_agent.sql`; tests `social_agent_test.ts`, `workspaces/social_agent_test.sql`.
@@ -180,8 +180,11 @@ Mashtech/Castly media is drawn in code on the PC; insights go both ways. Code: M
   AI labels still to add.
 - **Video PC:** `claim` sends nothing yet, so it only takes `reelkit` videos. When the code_posts studio
   exists, `worker.py` must send `studios: ["reelkit", "code_posts"]`, and only then turn `ideas_on` on.
-- **Castly:** kept out (USER 2026-11-30: @castly_il stays out of the restricted Meta portfolio). Its row is
-  ready in Mapflow `.tmp/social-agent-release/4-castly-later.sql`.
+- **Castly posts by hand** (USER 2026-11-30: @castly_il stays out of the restricted Meta portfolio, "Join,
+  I post by hand"): `post_mode = 'by_hand'`, no comment watch. Its cards have "I posted it" + "Caption to
+  copy" instead of Post; a reminder with the caption comes ~10 min before the planned evening (migration
+  `20261130200000_social_agent_by_hand.sql`; row + its timed posts in Mapflow
+  `.tmp/social-agent-release/5-castly-by-hand.sql`). Switch a brand in Content → Settings → "Who posts".
 - **Meta:** never automate clicks in Meta business tools (portfolio restricted 2026-11-26); the owner
   makes tokens by hand (`.tmp/social-agent-release/3-connect-instagram.md` in Mapflow).
 
