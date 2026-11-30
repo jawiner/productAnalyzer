@@ -188,6 +188,25 @@ Mashtech/Castly media is drawn in code on the PC; insights go both ways. Code: M
 - **Meta:** never automate clicks in Meta business tools (portfolio restricted 2026-11-26); the owner
   makes tokens by hand (`.tmp/social-agent-release/3-connect-instagram.md` in Mapflow).
 
+## Three bots, two chats (USER 2026-11-30)
+The owner asked for "the ideas you give me and the ideas I give you" in different places and the bots
+named differently; picked "Two chats" and "Mashtech + job" names.
+- **Mashtech Leads** = @MashtechCrmBot (leads, call reminders). **Mashtech Studio** = @MashtechVideoBot
+  (what the engine sends: morning ideas, PC-made videos to approve, post results, comments, the morning
+  note, /plan, /stats). **Mashtech Inbox** = a third bot (`INBOX_BOT_TOKEN`, made by the owner in
+  BotFather) for what the owner sends: their ideas, posts, /site, things to learn from, /remake.
+  **Mashtech Reminders** = @AboutToExpier_bot (renewals, System list, email watch; renamed in BotFather).
+- **Routing:** `sendTo(..., to)` / `tell()`: answers about what the owner sent (lessons cards, saved
+  website features, their own ideas written up, remake ideas, captions of their own posts, failures of
+  those) go to the Inbox once `alert_devices.inbox_bot_started_at` is set; everything else to the Studio.
+  A button's follow-up goes to the chat the button was in. Without the Inbox (no token, or no Start)
+  everything goes where it went before. Something sent to the Studio is still handled, with a once-a-day
+  line pointing to the Inbox (`content_agent_state.inbox_tip_on`); the lead bot points to the Inbox too.
+- **Setup:** `ensureInboxBot()` (hourly + `bot_setup`) sets the Inbox's webhook (same function, secret
+  sha256(token+":inbox-webhook")) and menu; the Studio's menu shrinks to plan/stats/playbook/help once the
+  Inbox exists. Names: `python tools/content_studio/worker.py --check --name-bots` (engine action
+  `name_bots`, once, so later BotFather renames stay). Migration `20261201120000_inbox_bot.sql`.
+
 ## Proven formats from ViralSpy
 ViralSpy (https://viralspy.app/dashboard, signed in as the LifeMaxer Google account in Claude in Chrome
 "Browser 1"; viralspy.ai is a different product) ranks real videos by how far they beat their creator's

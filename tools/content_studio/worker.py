@@ -16,6 +16,7 @@ Only the standard library. Config in tools/content_studio/.env (never committed)
 Usage:
   python worker.py --once        one pass (what the scheduled task runs)
   python worker.py --check       check the config and the connection, take no job
+  python worker.py --check --name-bots   also name the bots Mashtech Leads / Studio / Inbox (once)
   python worker.py --playbook    only write the video playbook skill from the CRM
 
 Each pass also keeps the video playbook in step (playbook.py): it writes the lessons the owner
@@ -925,6 +926,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--name-bots", action="store_true", help="with --check: give the bots the names the owner picked")
     ap.add_argument("--playbook", action="store_true")
     args = ap.parse_args()
     env = load_env()
@@ -955,8 +957,24 @@ def main() -> int:
                     + (f", last error: {bot['last_error']}" if bot.get("last_error") else ""))
             else:
                 log(f"video bot: {bot.get('error') or 'not reachable'}")
+            # The Inbox bot (what the owner sends; USER 2026-11-30 "two chats").
+            inbox = bot.get("inbox") or {}
+            if not inbox.get("configured"):
+                log("inbox bot: not set up (no INBOX_BOT_TOKEN secret); what you send goes to the video bot")
+            elif inbox.get("username"):
+                log(f"inbox bot: @{inbox['username']}, webhook {'OK' if inbox.get('ok') else 'NOT set'}"
+                    + (f", last error: {inbox['last_error']}" if inbox.get("last_error") else ""))
+            else:
+                log(f"inbox bot: {inbox.get('error') or 'not reachable'}")
         except Exception as e:  # noqa: BLE001
             log(f"video bot check failed: {e}")
+        if args.name_bots:
+            # Once, on request: Mashtech Leads / Mashtech Studio / Mashtech Inbox (the tokens stay in the function).
+            try:
+                for name, result in engine.call("name_bots").items():
+                    log(f"bot name ({name}): {result}")
+            except Exception as e:  # noqa: BLE001
+                log(f"naming the bots failed: {e}")
         return 0
     if args.playbook:
         playbook.sync_playbook(playbook_ctx(env, Engine(env["CONTENT_ENGINE_URL"], env["CONTENT_WORKER_SECRET"])))
