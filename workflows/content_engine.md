@@ -207,6 +207,22 @@ named differently; picked "Two chats" and "Mashtech + job" names.
   Inbox exists. Names: `python tools/content_studio/worker.py --check --name-bots` (engine action
   `name_bots`, once, so later BotFather renames stay). Migration `20261201120000_inbox_bot.sql`.
 
+## Competitors (USER 2026-11-30)
+The owner asked to paste competitors into the Inbox too, "so it puts them into a list" for inspiration;
+picked "List + feed into ideas" (no PC watching their posts: Instagram blocks that without a login).
+- **What counts:** `/competitor` + a link to their account, a @handle, their website or a name (several:
+  one per line or a short comma list; words around links are a note). Without the command, on the
+  Studio/Inbox: a message of only account links (instagram.com/name, tiktok.com/@name, youtube.com/@name…),
+  only @handles, or starting "competitor:" / "מתחרה:". A post link stays something to learn from. The idea
+  card has "🏁 It's a competitor"; one website link sent to learn from has it next to "It's a website feature".
+  Parsing: `supabase/functions/_shared/socialLinks.js` (`profileOf`, `parseCompetitors`, `competitorKey`).
+- **Card:** a `content_inbox` row with `kind = 'competitor'`: tick the brands, Save → `content_competitors`
+  (one row per brand and key; the same account again stays one row, a removed one comes back).
+- **Where they show:** `/competitors` on the bot (per brand), and Content → Playbook → "<brand>'s competitors"
+  (add, note, Remove = `removed_at`, kept). The morning ideas get each brand's list (`competitorsBrief`:
+  inspiration only, never copied, never named in a video); questions to the bot see it too.
+- Migration `20261201140000_content_competitors.sql`.
+
 ## Proven formats from ViralSpy
 ViralSpy (https://viralspy.app/dashboard, signed in as the LifeMaxer Google account in Claude in Chrome
 "Browser 1"; viralspy.ai is a different product) ranks real videos by how far they beat their creator's
