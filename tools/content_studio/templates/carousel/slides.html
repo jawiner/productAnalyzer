@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- A starting point only: replace the look and the words with the brand's (BRIEF.md). Every slide is a
+     .slide of exactly 1080x1350; render_slides.mjs shoots each one to out/slides/NN.jpg. -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=block" rel="stylesheet">
+<style>
+  :root { --ink: #0E100E; --paper: #F4F5F2; --accent: #C9F7C5; --muted: #5d625d; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #222; }
+  .slide {
+    width: 1080px; height: 1350px; position: relative; overflow: hidden;
+    background: var(--paper); color: var(--ink); font-family: "Assistant", sans-serif;
+    padding: 120px 96px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .slide.dark { background: var(--ink); color: var(--paper); }
+  .kicker { font-size: 34px; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); }
+  h1 { font-family: "Frank Ruhl Libre", serif; font-weight: 700; font-size: 104px; line-height: 1.04; letter-spacing: -0.01em; }
+  h2 { font-family: "Frank Ruhl Libre", serif; font-weight: 500; font-size: 78px; line-height: 1.1; }
+  p { font-size: 44px; line-height: 1.4; max-width: 860px; }
+  .count { font-size: 30px; color: var(--muted); }
+  .sample { position: absolute; top: 40px; left: 48px; font-size: 26px; padding: 6px 14px; border: 2px solid currentColor; border-radius: 999px; opacity: 0.7; }
+</style>
+</head>
+<body>
+  <section class="slide">
+    <div class="kicker">Brand</div>
+    <h1>The hook, whole on slide 1</h1>
+    <div class="count">1/2</div>
+  </section>
+  <section class="slide dark">
+    <h2>The last slide: the benefit, then one ask</h2>
+    <p>The brand's ask (BRIEF.md, "The ending").</p>
+    <div class="count">2/2</div>
+  </section>
+</body>
+</html>

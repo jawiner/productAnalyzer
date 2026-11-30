@@ -1,0 +1,29 @@
+{
+  "_about": "How each brand drawn in code looks, what the video PC may use, and words it must never deliver. Read by code_posts.py for the brief and the checks (USER 2026-11-30: the PC draws Mashtech and Castly carousels, music reels and voiced reels).",
+  "Mashtech": {
+    "look": "Hebrew, right to left. Fonts: Frank Ruhl Libre for titles (500-700), Assistant for text. Colours: ink #0E100E, mint #C9F7C5, grey #E9EBE8, white. Reels on a dark ink ground, carousels on a light ground; titles sit at the start edge (the right). Calm and premium, lots of space. Never gold on black, never stock photos, never AI-made people.",
+    "assets": [
+      "C:/Users/97254/wat-framework/mashtatech/assets",
+      "C:/Users/97254/wat-framework/.tmp/instagram/mashtech/images"
+    ],
+    "examples": [
+      "C:/Users/97254/wat-framework/.tmp/instagram/mashtech/work/carousels.html",
+      "C:/Users/97254/wat-framework/.tmp/instagram/mashtech/3-captions.md"
+    ],
+    "end": "The ask is a WhatsApp message through the profile's button, or mashtech.co.il. Never a price that isn't on mashtech.co.il.",
+    "never": ["Lifemaxing", "LeadFlow"]
+  },
+  "Castly": {
+    "look": "Hebrew, right to left. The app's own look: a deep navy night ground, warm gold accent, Frank Ruhl Libre 500 headlines, the real Castly screens (the calendar, the answers, the actor's phone) shown as lit paper boards, sample names marked נתוני דוגמה. The role is עוזר/ת במאי.",
+    "assets": [
+      "C:/Users/97254/wat-framework/talentflow/store-assets",
+      "C:/Users/97254/wat-framework/talentflow/marketing/instagram/castly-posts"
+    ],
+    "examples": [
+      "C:/Users/97254/wat-framework/talentflow/marketing/instagram/castly-posts",
+      "C:/Users/97254/wat-framework/.tmp/instagram/castly/3-first-posts-drafts.md"
+    ],
+    "end": "The ask is to open an account: the link in the bio (castly.cloud).",
+    "never": ["הפרויקט הראשון חינם", "הפרויקט הראשון בחינם", "פרויקט ראשון חינם", "first project free", "first project is free", "עוזר/ת הפקה", "עוזרת הפקה", "עוזר הפקה", "עוזר/ת מפיק"]
+  }
+}

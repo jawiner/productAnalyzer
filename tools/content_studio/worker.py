@@ -39,6 +39,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import code_posts
 import media_turn
 import playbook
 import proc_job
@@ -604,7 +605,8 @@ def clean_up_run(project: Path, job: proc_job.Job) -> None:
 
 
 def run_claude(project: Path, env: dict, engine: Engine, video_id: str, *, resume: str | None = None,
-               prompt: str | None = None, timeout_s: int = CLAUDE_TIMEOUT_S) -> tuple[dict | None, str]:
+               prompt: str | None = None, timeout_s: int = CLAUDE_TIMEOUT_S, rules: Path = RULES,
+               extra_dirs: list[str] | None = None) -> tuple[dict | None, str]:
     prompt = prompt or ("Make the video described in BRIEF.md in this folder, following the rules you were given. "
                         "Work unattended: nobody can answer questions. When the four deliverables are in out/ and "
                         "pass their checks, answer with status done; if you can't make it work, answer failed with "
@@ -616,11 +618,11 @@ def run_claude(project: Path, env: dict, engine: Engine, video_id: str, *, resum
            "--permission-mode", "auto",
            "--permission-prompts", "none",
            "--strict-mcp-config",
-           "--append-system-prompt-file", str(RULES),
+           "--append-system-prompt-file", str(rules),
            "--json-schema", json.dumps(RESULT_SCHEMA),
            "--name", f"Content studio: {project.name}"[:80],
            "--disallowedTools", "AskUserQuestion", "WebFetch", "WebSearch",
-           "--add-dir", str(Path.home() / ".claude" / "skills"), str(HERE)]
+           "--add-dir", str(Path.home() / ".claude" / "skills"), str(HERE), *(extra_dirs or [])]
     log(f"claude {'resumes ' + resume if resume else 'starts'} in {project}")
     proc = subprocess.Popen(cmd, cwd=str(project), env=child_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
@@ -766,7 +768,7 @@ def run_once(env: dict) -> int:
                     log(f"a video is being made and only {gb:.1f} GB is free (a second needs "
                         f"{SECOND_VIDEO_MIN_GB:.0f}); the next one waits its turn")
                 return 0  # and no study beside it either: it would take the memory the video needs
-            job = engine.call("claim").get("job")
+            job = engine.call("claim", studios=code_posts.studios()).get("job")
             if job:
                 return make_video(env, engine, job)
         finally:
@@ -788,6 +790,8 @@ def run_once(env: dict) -> int:
 
 
 def make_video(env: dict, engine: Engine, job: dict) -> int:
+    if code_posts.is_code_post(job):
+        return make_code_post(env, engine, job)
     video = job["video"]
     log(f"job {video['id']} v{video.get('version', 1)}: {job['idea']['title']}")
     root = Path(env.get("CONTENT_VIDEO_ROOT") or DEFAULT_ROOT)
@@ -843,6 +847,74 @@ def make_video(env: dict, engine: Engine, job: dict) -> int:
         log(f"job {video['id']} failed: {message}\n{traceback.format_exc()[-1500:]}")
         try:
             engine.call("failed", video_id=video["id"], error=message, project_dir=str(project) if project else None)
+        except Exception as e2:
+            log(f"couldn't report the failure: {e2}")
+        return 1
+    return 0
+
+
+def make_code_post(env: dict, engine: Engine, job: dict) -> int:
+    """A Mashtech or Castly post drawn in code: a carousel, a reel with music or a voiced reel
+    (USER 2026-11-30). Same run, retry and reporting as a LifeMaxer video; its own rules and checks."""
+    video, idea, brand = job["video"], job["idea"], job["brand"]
+    fmt = code_posts.format_of(job)
+    log(f"job {video['id']} v{video.get('version', 1)}: {brand.get('name')} {fmt}: {idea['title']}")
+    project = None
+    try:
+        waited = wait_for_memory(engine, video["id"], idea["title"])
+        budget = CLAUDE_TIMEOUT_S - waited
+        again = retry_folder(job)
+        project = again or code_posts.prepare(job)
+        code_posts.write_brief(project, job)
+        kit = code_posts.brand_kit(brand.get("name", ""))
+        dirs = [str(code_posts.KIT), *[d for d in (kit.get("assets") or []) + (kit.get("examples") or []) if Path(d).exists()]]
+        dirs = [str(Path(d).parent) if Path(d).is_file() else d for d in dirs]
+        prompt = ("Make the post described in BRIEF.md in this folder, in the format it names, following the rules you "
+                  "were given. Work unattended: nobody can answer questions. When the deliverables are in out/ and you "
+                  "have checked them, answer with status done; if you can't make it work, answer failed with the reason.")
+        engine.progress(video["id"], "Picking up the last run" if again else "Starting")
+        if again:
+            result, raw = run_claude(project, env, engine, video["id"], resume=last_session(project), timeout_s=budget,
+                                     prompt=continue_prompt(video.get("error") or "") + resume_note(project),
+                                     rules=code_posts.RULES, extra_dirs=dirs)
+        else:
+            result, raw = run_claude(project, env, engine, video["id"], timeout_s=budget, prompt=prompt,
+                                     rules=code_posts.RULES, extra_dirs=dirs)
+        res = outcome(result)
+        if res.get("status") != "done":
+            raise RuntimeError(res.get("error") or "Claude didn't finish the post.")
+        meta, problems = code_posts.check(project, fmt, brand.get("name", ""), ffprobe=ffprobe)
+        if problems:
+            raise RuntimeError("; ".join(problems))
+        engine.progress(video["id"], "Uploading")
+        used = sorted({int(n) for n in (res.get("playbook_used") or []) if str(n).lstrip("-").isdigit() and int(n) > 0})
+        report = {"summary": res.get("summary", "")[:2000], "playbook_used": used, "format": fmt}
+        if fmt == "carousel":
+            files = code_posts.slides(project)
+            urls = engine.call("upload_urls", video_id=video["id"], slides=len(files))
+            for i, f in enumerate(files, start=1):
+                put_file(urls[f"{i}.jpg"]["url"], f, "image/jpeg")
+            engine.call("done", video_id=video["id"], caption=meta["caption"], slides=len(files),
+                        project_dir=str(project), report=report)
+            log(f"job {video['id']} done ({len(files)} slides)")
+        else:
+            urls = engine.call("upload_urls", video_id=video["id"])
+            put_file(urls["final.mp4"]["url"], project / "out" / "final.mp4", "video/mp4")
+            put_file(urls["review.mp4"]["url"], project / "out" / "review.mp4", "video/mp4")
+            has_cover = (project / "out" / "cover.jpg").exists()
+            if has_cover:
+                put_file(urls["cover.jpg"]["url"], project / "out" / "cover.jpg", "image/jpeg")
+            engine.call("done", video_id=video["id"], caption=meta["caption"], duration_s=meta.get("duration_s"),
+                        project_dir=str(project), has_cover=has_cover, report=report)
+            log(f"job {video['id']} done ({meta.get('duration_s')} s)")
+    except Exception as e:
+        message = str(e)[:900]
+        log(f"job {video['id']} failed: {message}\n{traceback.format_exc()[-1500:]}")
+        # The day's free voice is used up: no automatic retry today; the owner gets Try again / Drop.
+        quota = "VOICE_QUOTA" in message
+        try:
+            engine.call("failed", video_id=video["id"], error=message.replace("VOICE_QUOTA:", "").strip() if quota else message,
+                        project_dir=str(project) if project else None, **({"retryable": False} if quota else {}))
         except Exception as e2:
             log(f"couldn't report the failure: {e2}")
         return 1

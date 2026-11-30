@@ -9,3 +9,6 @@ __pycache__/
 
 # The Website features table's Notion ids (setup_site_features.py)
 site_features.json
+
+# Whether this PC draws Mashtech/Castly posts (code_posts.py): a local switch, {"code_posts": true}
+studio_switch.json
