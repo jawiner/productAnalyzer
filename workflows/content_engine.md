@@ -150,6 +150,41 @@ designing client sites. Built 2026-11-29 (USER: "builed it").
 - **Tests:** `python tools/content_studio/test_site_features.py` (offline, uses ffmpeg);
   CRM: `supabase/tests/content_site_features_test.ts` + the SQL checks in `content_playbook_test.sql`.
 
+## The social agent (every brand, one bot)
+Since 2026-11-30 the video bot runs the owner's social accounts for every brand in `content_brands`
+(LifeMaxer, Mashtech; Castly waits, see below). USER picks: every post and comment reply waits for a tap;
+Mashtech/Castly media is drawn in code on the PC; insights go both ways. Code: Mapflow
+`supabase/functions/_shared/socialCopy.js` (texts, slot maths) + content-engine; migration
+`20261129200000_social_agent.sql`; tests `social_agent_test.ts`, `workspaces/social_agent_test.sql`.
+- **Brands:** each row has a voice, pillars, `format_notes` (how its videos look), `language`, `emoji`,
+  `lead_list_id`, `studio` (`reelkit` = this PC's LifeMaxer videos; `code_posts` = Hebrew posts drawn in
+  code, NOT built on the PC yet, so `ideas_on` is false for those brands). A brand with `post_time` posts on
+  its own evenings (`post_every_days` from `post_anchor`, skipping `post_skip_weekdays`; Mashtech: every
+  other day 20:30, no Friday). Posts scheduled outside (Business Suite) go in `content_bookings`.
+- **Posting what the owner sends:** a photo, album (2-10) or video (≤ 20 MB, Telegram's bot limit) to the
+  bot without a command → "what's this for?" card (`content_inbox`): a brand, the playbook, a website
+  feature (videos), or nothing. A brand → pictures padded to 4:5..1.91:1, Claude writes the caption in
+  the brand's voice (it sees the pictures), the card offers Post at the next free evening / Post now /
+  Other time / Change caption / AI-made / Drop. AI-made posts get a "add the AI label on your phone"
+  reminder with a Done button after they go live (the API can't set it).
+- **Ideas and questions:** plain words to the bot = an idea card with brand tick-boxes (one, some, all;
+  each brand gets its own write-up), plus "It's advice" and "It's a question". Text ending in "?" or
+  opening with a question word is answered from the numbers (`agentContext`). `/plan`, `/stats`, `/post`.
+- **Comments:** cron `content-engine-comments` every 10 min reads each connected brand's recent posts
+  (only those whose comment count moved, `comments_seen`); new ones get a suggested reply card (Send,
+  Change, Skip, Hide, Add to CRM → a lead with `lead_source = instagram` in the brand's list). Comments
+  older than 3 days on the first look are filed `old` and never asked about. Reading worked with the
+  LifeMaxer token as it was; replying may need `instagram_manage_comments` (a missing permission sends
+  one note a week).
+- **Morning note:** 08:00 (first brand's clock): today's posts, empty evenings, posts waiting for an OK,
+  AI labels still to add.
+- **Video PC:** `claim` sends nothing yet, so it only takes `reelkit` videos. When the code_posts studio
+  exists, `worker.py` must send `studios: ["reelkit", "code_posts"]`, and only then turn `ideas_on` on.
+- **Castly:** kept out (USER 2026-11-30: @castly_il stays out of the restricted Meta portfolio). Its row is
+  ready in Mapflow `.tmp/social-agent-release/4-castly-later.sql`.
+- **Meta:** never automate clicks in Meta business tools (portfolio restricted 2026-11-26); the owner
+  makes tokens by hand (`.tmp/social-agent-release/3-connect-instagram.md` in Mapflow).
+
 ## Proven formats from ViralSpy
 ViralSpy (https://viralspy.app/dashboard, signed in as the LifeMaxer Google account in Claude in Chrome
 "Browser 1"; viralspy.ai is a different product) ranks real videos by how far they beat their creator's
