@@ -51,6 +51,14 @@ const SECRETS = [S.CASTLY_DB_PASSWORD, S.CASTLY_SECRET_KEY].filter((s) => s && s
 const scrub = (s) => SECRETS.reduce((acc, sec) => acc.split(sec).join('[secret]'), String(s));
 
 const psql = path.join(S.CASTLY_PG_BIN, process.platform === 'win32' ? 'psql.exe' : 'psql');
+// The server's certificate is checked against Supabase's root CA (installed
+// next to the backup by talentflow/scripts/backup/install.ps1) and the host
+// name; "require" only encrypted (Castly security audit run 2, D-03).
+const CA_FILE = path.join(HOME, 'supabase-ca.crt');
+if (!fs.existsSync(CA_FILE)) {
+  console.error(`No ${CA_FILE}: run talentflow/scripts/backup/install.ps1 again`);
+  process.exit(2);
+}
 const psqlArgs = ['-X', '-v', 'ON_ERROR_STOP=1', '-P', 'pager=off'];
 if (readOnly) psqlArgs.push('-c', 'set default_transaction_read_only = on');
 psqlArgs.push('-f', path.resolve(file));
@@ -66,7 +74,8 @@ const child = spawn(psql, psqlArgs, {
     PGUSER: S.CASTLY_DB_USER,
     PGPASSWORD: S.CASTLY_DB_PASSWORD,
     PGDATABASE: S.CASTLY_DB_NAME,
-    PGSSLMODE: 'require',
+    PGSSLMODE: 'verify-full',
+    PGSSLROOTCERT: CA_FILE,
     PGAPPNAME: 'castly-run-sql',
     PGCONNECT_TIMEOUT: '30',
     PGCLIENTENCODING: 'UTF8',
