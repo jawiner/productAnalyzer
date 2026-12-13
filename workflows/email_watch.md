@@ -52,6 +52,10 @@ Task Scheduler task `WAT-EmailWatch` (`tools/email_watch/setup_schedule.ps1`): 0
 at log-on and every 3 hours with `--if-due`, so it runs once a day even if the PC was off at
 09:10. Runs only while the PC is on.
 
+The owner can switch it off on Mapflow's Bots page ("Email watch" under Mashtech Reminders). A scheduled
+run asks first (`tools/bot_switches/bot_switch.py`, key `reminders.email_watch`); while off it skips
+without marking the day and asks again 3 hours later. If Mapflow can't be asked, it runs as usual.
+
 ## What the owner gets
 
 - A Telegram message per check with new matches: the item, then each email's sender,

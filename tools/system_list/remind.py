@@ -24,11 +24,16 @@ import sys
 import traceback
 from collections import Counter
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 # todo_table first: it puts the expiry watch's folder (telegram_send) on the import path.
 from todo_table import (P_PINGED, STATE_DIR, Item, Notion, NotionError, date_prop, load_config,
                         read_all, telegram_config)
 import telegram_send  # noqa: E402
+
+# Mapflow's Bots page can switch the reminders off (tools/bot_switches).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "bot_switches"))
+import bot_switch  # noqa: E402
 
 STATE_PATH = STATE_DIR / "state.json"
 LOG_PATH = STATE_DIR / "runner.log"
@@ -218,6 +223,10 @@ def main() -> int:
         return 0
     # The every-3-hours trigger also fires at night; a day's first message waits for the morning.
     if args.if_due and datetime.now().hour < MORNING_HOUR:
+        return 0
+    # Switched off on Mapflow's Bots page: skipped without marking the day, so switching it back on
+    # catches up at the next run (every 3 hours). A run started by hand still sends.
+    if args.if_due and not args.dry_run and not bot_switch.allowed("reminders.system_list", log):
         return 0
 
     try:

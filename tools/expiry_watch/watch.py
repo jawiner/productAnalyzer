@@ -20,12 +20,17 @@ import re
 import sys
 import traceback
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import checks as checks_mod
 import rules
 import telegram_send
 from renewals import (P_ALERTED, P_EXPIRES, P_STATUS, STATE_DIR, Item, Notion, NotionError,
                       date_prop, load_config, new_row, parse_item, text_prop)
+
+# Mapflow's Bots page can switch the alerts off (tools/bot_switches).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "bot_switches"))
+import bot_switch  # noqa: E402
 
 STATE_PATH = STATE_DIR / "state.json"
 LOG_PATH = STATE_DIR / "runner.log"
@@ -226,6 +231,10 @@ def main() -> int:
     today = date.today()
     state = load_state()
     if args.if_due and state.get("last_ok") == today.isoformat():
+        return 0
+    # Switched off on Mapflow's Bots page: skipped without marking the day (the Notion list waits
+    # too), so switching it back on catches up at the next run. A run started by hand still sends.
+    if args.if_due and not args.dry_run and not bot_switch.allowed("reminders.expiry_watch", log):
         return 0
 
     try:

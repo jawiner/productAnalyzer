@@ -37,6 +37,10 @@ from gmail_inbox import GmailInbox, InboxError, Mail  # noqa: E402
 from notify import TelegramError  # noqa: E402
 import notify  # noqa: E402
 
+# Mapflow's Bots page can switch the check off (tools/bot_switches).
+sys.path.insert(0, str(HERE.parent / "bot_switches"))
+import bot_switch  # noqa: E402
+
 LIST_FILE = HERE / "watchlist.json"
 STATE_FILE = HERE / "state.json"
 LOG_FILE = ROOT / ".tmp" / "email_watch" / "runner.log"
@@ -262,6 +266,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.if_due and state.get("last_ok") == today.isoformat():
+        return 0
+    # Switched off on Mapflow's Bots page: skipped without marking the day, so switching it back on
+    # catches up at the next run (every 3 hours). A run started by hand still sends.
+    if args.if_due and not args.dry_run and not bot_switch.allowed("reminders.email_watch", log):
         return 0
     address, password = gmail_login()
     open_inbox = lambda: GmailInbox(address, password)  # noqa: E731

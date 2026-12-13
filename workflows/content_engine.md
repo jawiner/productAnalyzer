@@ -207,6 +207,19 @@ named differently; picked "Two chats" and "Mashtech + job" names.
   Inbox exists. Names: `python tools/content_studio/worker.py --check --name-bots` (engine action
   `name_bots`, once, so later BotFather renames stay). Migration `20261201120000_inbox_bot.sql`.
 
+## Stopping a bot or one of its messages: Mapflow → Bots (USER 2026-12-13)
+The owner asked for "a place to manage my bots ... to stop automation like the morning video ideas".
+Mapflow's **Bots** page (`/bots`) lists all four bots and every message each sends on a timer, with a
+switch for each item and one for the whole bot. The list is `_shared/botCatalog.js`; each timed message
+checks `botOn()` first (a failed read counts as on). Answers to what the owner sends or presses never stop.
+- Morning ideas and comment cards: the brand's own `ideas_on` / `comments_on` (same as Content → Accounts &
+  settings). 48-hour results and the Sunday look back are still written while switched off (the ideas learn
+  from them); only the Telegram message is skipped. The Sunday report and morning note are skipped entirely.
+- The PC's checks (System list, renewals, Email Watch) ask `tools/bot_switches/bot_switch.py`, which goes
+  through this engine's worker path (`bot_switch`). Off = the scheduled run skips without marking the day,
+  so switching it back on catches up within 3 hours. A run started by hand still sends.
+- When the owner says "stop X" in a session: switch it on the page (or upsert `bot_switches`), don't edit code.
+
 ## Competitors (USER 2026-11-30)
 The owner asked to paste competitors into the Inbox too, "so it puts them into a list" for inspiration;
 picked "List + feed into ideas" (no PC watching their posts: Instagram blocks that without a login).

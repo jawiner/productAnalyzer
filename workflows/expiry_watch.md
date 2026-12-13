@@ -64,6 +64,11 @@ when the PC was off or offline at 09:00.
 pythonw tools\expiry_watch\watch.py --if-due
 ```
 
+The owner can switch it off on Mapflow's Bots page ("Renewals" under Mashtech Reminders). A scheduled
+run asks first (`tools/bot_switches/bot_switch.py`, key `reminders.expiry_watch`); while off it skips
+without marking the day (the Notion list waits too) and asks again 3 hours later. If Mapflow can't be
+asked, it runs as usual. A run started by hand always sends.
+
 ## Tools
 
 - `tools/expiry_watch/watch.py`: the daily run. `--dry-run` (change and send nothing),
