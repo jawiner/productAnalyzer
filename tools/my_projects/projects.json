@@ -1,0 +1,54 @@
+{
+  "_about": "What sync.py scans and what it calls things. Keys are folders as sync.py writes them: '.' is the WAT root, 'saas/wakey' is under it, '~/x' is in the home folder. Client sites and anything with a client's name go in projects.local.json (git-ignored), same shape; it adds to this file.",
+  "categories": {"saas": "app", "websites": "website", "internal": "internal"},
+  "wat_core_dirs": ["tools", "workflows", "node_modules"],
+  "skip": ["maslul"],
+  "skip_dirs": ["node_modules", ".git", ".tmp", "tmp", "dist", "build", "out", ".next", ".vercel", ".turbo",
+                "coverage", "venv", ".venv", "__pycache__", ".cache"],
+  "names": {
+    ".": "WAT framework",
+    "saas/mapflow-crm": "Mapflow",
+    "saas/ai-receptionist": "AI Receptionist",
+    "saas/booking-platform": "Booking platform",
+    "saas/gallerymind": "GalleryMind",
+    "saas/lifemaxer": "LifeMaxer",
+    "saas/wakey": "WAKEY",
+    "internal/intake-studio": "Intake Studio",
+    "internal/middle-c": "Middle C",
+    "internal/reelkit-gemini-kit": "Reelkit Gemini kit",
+    "internal/code-drawn-product-reels": "Code-drawn reels kit",
+    "talentflow": "Castly",
+    "~/talentflow": "Castly",
+    "talentflow-promo": "Castly promo films",
+    "mashtatech": "Mashtech",
+    "~/mashtatech-repo": "Mashtech",
+    "~/pizzamashta": "Pizzamashta"
+  },
+  "aliases": {
+    "saas/lifemaxer": ["Lifemaxing"],
+    "mashtatech": ["Mashtech site"],
+    "saas/mapflow-crm": ["Mapflow CRM"]
+  },
+  "kinds": {
+    "talentflow": "app",
+    "~/talentflow": "app",
+    "talentflow-promo": "internal",
+    "mashtatech": "internal",
+    "~/mashtatech-repo": "internal",
+    "~/pizzamashta": "website"
+  },
+  "live": {
+    "saas/mapflow-crm": "https://mapflow-crm.vercel.app",
+    "saas/wakey": "https://wakey-alarm.vercel.app",
+    "saas/lifemaxer": "https://lifemaxing-bice.vercel.app",
+    "saas/gallerymind": "https://gallerymind.vercel.app",
+    "saas/ai-receptionist": "https://ai-receptionist-il.fly.dev",
+    "internal/middle-c": "https://middle-c-piano.vercel.app",
+    "internal/intake-studio": "https://intake-studio-eight.vercel.app",
+    "mashtatech": "https://www.mashtech.co.il",
+    "~/pizzamashta": "https://pizzamashta.vercel.app",
+    "websites/dental-showcase": "https://mashtech-dental.vercel.app",
+    "websites/pizza-showcase": "https://mashtech-pizza.vercel.app",
+    "websites/venue-showcase": "https://mashtech-venue.vercel.app"
+  }
+}

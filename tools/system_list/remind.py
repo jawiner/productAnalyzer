@@ -1,12 +1,15 @@
 """
 System list reminders: one Telegram message a day at most, from the same bot as the
-renewal check.
+renewal check. The list lives in Mapflow's My projects now (USER 2026-12-14, "Move into
+Mapflow"): every open task under a project counts, whether it came from the old Notion
+list, from item.py or was typed into Mapflow.
 
   - Every Sunday (or the first run of a new week): a summary of the whole list:
     urgent items, what comes due in the next 4 weeks, what's overdue, what only the
     owner can do, and how many open items each system has.
-  - Any day: a reminder for each open row whose "Remind on" date has come, and for each
-    row with a Due date 7 days before it and again the day before.
+  - Any day: a reminder for each open task whose "Remind me on" date has come, and for each
+    task with a due date 7 days before it and again the day before. Tasks saved for later
+    never ping.
 
 Usage:
     python tools/system_list/remind.py              # the daily run
@@ -27,8 +30,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 # todo_table first: it puts the expiry watch's folder (telegram_send) on the import path.
-from todo_table import (P_PINGED, STATE_DIR, Item, Notion, NotionError, date_prop, load_config,
-                        read_all, telegram_config)
+from todo_table import STATE_DIR, Item, MapflowList, telegram_config
 import telegram_send  # noqa: E402
 
 # Mapflow's Bots page can switch the reminders off (tools/bot_switches).
@@ -114,9 +116,9 @@ def by_urgency(rows: list[Item]) -> list[Item]:
 def format_pings(rows: list[Item], today: date, link: str) -> str:
     lines = ["⏰ <b>Reminders for today</b>", ""]
     lines += [_line(it, today, with_why=True) for it in by_urgency(rows)]
-    lines += ["", "Done? Set its Status to Done. Not yet? Move “Remind on” to a later day."]
+    lines += ["", "Done? Tick it off in My projects. Not yet? Move “Remind me on” to a later day."]
     if link:
-        lines.append(f'<a href="{html.escape(link)}">Open the System list</a>')
+        lines.append(f'<a href="{html.escape(link)}">Open My projects</a>')
     return "\n".join(lines)
 
 
@@ -125,9 +127,9 @@ def format_summary(items: list[Item], today: date, link: str, pings: list[Item])
     systems = Counter(it.system or "Other" for it in open_rows)
     yours = [it for it in open_rows if it.who == "You"]
     week_start = today - timedelta(days=(today.weekday() + 1) % 7)  # Sunday
-    lines = [f"🗂 <b>System list</b> · week of {nice(week_start)}",
+    lines = [f"🗂 <b>My projects</b> · week of {nice(week_start)}",
              f"{len(open_rows)} open item{'s' if len(open_rows) != 1 else ''} across "
-             f"{len(systems)} system{'s' if len(systems) != 1 else ''} · {len(yours)} only you can do"]
+             f"{len(systems)} project{'s' if len(systems) != 1 else ''} · {len(yours)} only you can do"]
     if not open_rows:
         lines.append("Nothing open. 🎉")
     overdue = by_urgency([it for it in open_rows if it.due and it.due < today])
@@ -147,18 +149,19 @@ def format_summary(items: list[Item], today: date, link: str, pings: list[Item])
     lines += _section("👤 <b>Next steps only you can do</b>", your_next, today)
     if systems:
         lines += ["", "📊 " + " · ".join(f"{esc(name)} {n}" for name, n in systems.most_common())]
-    lines += ["", "Mark things Done in the list. Put a date in “Remind on” to get a ping that day."]
+    lines += ["", "Tick things off in My projects. Put a date in “Remind me on” to get a ping that day."]
     if link:
-        lines.append(f'<a href="{html.escape(link)}">Open the System list</a>')
+        lines.append(f'<a href="{html.escape(link)}">Open My projects</a>')
     return "\n".join(lines)
 
 
-def run(notion, cfg: dict, state: dict, today: date, *, send, dry_run: bool = False,
+def run(store, state: dict, today: date, *, send, dry_run: bool = False,
         force_summary: bool = False, say=log) -> dict:
-    """One pass. Notion and Telegram are passed in, so the offline test runs this exact code."""
-    items = read_all(notion, cfg["database_id"])
+    """One pass. The list (MapflowList) and Telegram are passed in, so the offline test runs
+    this exact code."""
+    items = store.items()
     pings = [it for it in items if ping_reason(it, today)]
-    link = cfg.get("page_url") or cfg.get("database_url") or ""
+    link = getattr(store, "link", "") or ""
     summary_due = force_summary or state.get("summary_week") != week_id(today)
 
     if summary_due:
@@ -176,9 +179,7 @@ def run(notion, cfg: dict, state: dict, today: date, *, send, dry_run: bool = Fa
         else:
             send(text)
             # Only after a good send: if it failed, the next run tries again.
-            for it in pings:
-                if it.page_id:
-                    notion.update_page(it.page_id, {P_PINGED: date_prop(today)})
+            store.mark_reminded([it.page_id for it in pings if it.page_id])
             if summary_due:
                 state["summary_week"] = week_id(today)
     return {"items": len(items), "open": sum(it.open for it in items), "pings": len(pings),
@@ -206,7 +207,7 @@ def safe(text: str) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Telegram reminders for the System list in Notion.")
+    parser = argparse.ArgumentParser(description="Telegram reminders for the System list (Mapflow's My projects).")
     parser.add_argument("--dry-run", action="store_true", help="Show the message; send and change nothing")
     parser.add_argument("--if-due", action="store_true", help="Do nothing if today's run already succeeded")
     parser.add_argument("--summary", action="store_true", help="Send the weekly summary now")
@@ -229,12 +230,6 @@ def main() -> int:
     if args.if_due and not args.dry_run and not bot_switch.allowed("reminders.system_list", log):
         return 0
 
-    try:
-        cfg = load_config()
-    except NotionError as exc:
-        log(str(exc))
-        return 2
-
     sender = None
     try:
         token, chat_id = telegram_send.credentials(telegram_config())
@@ -250,7 +245,7 @@ def main() -> int:
         return 0
 
     try:
-        result = run(Notion(), cfg, state, today, send=sender, dry_run=args.dry_run,
+        result = run(MapflowList(), state, today, send=sender, dry_run=args.dry_run,
                      force_summary=args.summary)
     except Exception as exc:  # noqa: BLE001 - under pythonw a crash would otherwise vanish
         frames = "".join(traceback.format_tb(exc.__traceback__)[-3:])
